@@ -1,0 +1,16 @@
+{
+  "validated_on": "2026-11-17",
+  "node_tests": {"passed":23,"failed":0,"includes_actual_http_websocket_server":true},
+  "typescript_and_production_build": "passed",
+  "native_cpp_measurement_math_and_micros_rollover": "passed",
+  "arduino_reference_target": "arduino:avr:uno",
+  "firmware_simulation_compile": {"passed":true,"flash_bytes":14730,"global_ram_bytes":567},
+  "firmware_unconfigured_real_compile": {"passed":true,"flash_bytes":12546,"global_ram_bytes":523},
+  "windows_setup": "passed after adding running-server guard",
+  "windows_launcher": "Node-based start.bat passed cmd.exe startup, health and dashboard checks from the desktop path with PowerShell script execution disabled",
+  "arduino_ide": "sketch and all header tabs visibly open",
+  "browser": {"live_dashboard":"passed","sensor_error_inconclusive_details":"passed","narrow_screen_390px":"passed","console_errors_on_final_check":0},
+  "python_serial_fallback_discovery": "passed; only existing Bluetooth ports found, no Arduino opened",
+  "hardware_connected_or_uploaded": false,
+  "real_sensor_calibration_or_pulse_validation": false
+}

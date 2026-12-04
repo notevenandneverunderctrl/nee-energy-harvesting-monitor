@@ -1,0 +1,17 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {JsonLines,strokesCSV} from '../shared/io';
+import {messageSchema,type Message} from '../shared/protocol';
+import {Simulator} from '../simulator/engine';
+import {Session} from '../server/src/session';
+import {PositionDetector} from '../shared/motion';
+function records(){const messages:Message[]=[];const sim=new Simulator(m=>messages.push(m));sim.announce();sim.trigger();for(let i=0;i<120;i++)sim.tick();return messages;}
+test('every simulator message validates against protocol v1',()=>{for(const m of records())assert.equal(messageSchema.safeParse(m).success,true);});
+test('JSON Lines handles chunked, incomplete and malformed lines',()=>{const ms:Message[]=[],errors:string[]=[];const p=new JsonLines(m=>ms.push(m),s=>errors.push(s));const line=JSON.stringify(records()[0]);p.feed(line.slice(0,10));assert.equal(ms.length,0);p.feed(line.slice(10)+'\nnot-json\n'+JSON.stringify({type:'live'})+'\n');assert.equal(ms.length,1);assert.equal(errors.length,2);});
+test('oversized input is discarded until newline without unbounded buffering',()=>{const ms:Message[]=[],errors:string[]=[];const p=new JsonLines(m=>ms.push(m),s=>errors.push(s),20);p.feed('a'.repeat(100000));assert.equal(p.discarding,true);p.feed('\n');assert.equal(p.discarding,false);assert.equal(errors.length,1);});
+test('invalid fields and incompatible protocol versions are rejected',()=>{const m=records()[0];assert.equal(messageSchema.safeParse({...m,protocol_version:2}).success,false);const s=records().find(m=>m.type==='stroke')!;assert.equal(messageSchema.safeParse({...s,delivered_energy_mj:NaN}).success,false);});
+test('session deduplicates repeated strokes and retains snapshots on reconnect',()=>{const output:unknown[]=[];const session=new Session(m=>output.push(m));const ms=records();ms.forEach(m=>session.ingest(m));const stroke=ms.find(m=>m.type==='stroke')!;session.ingest(stroke);assert.equal(session.state.strokes.length,1);const restored=new Session(()=>{});restored.restore(JSON.parse(JSON.stringify(session.state)));restored.ingest(stroke);assert.equal(restored.state.strokes.length,1);assert.equal(restored.state.connection.status,'disconnected');});
+test('missing configuration never yields acceptance PASS',()=>{const s=new Session(()=>{});s.ingest(records().find(m=>m.type==='stroke')!);assert.equal(s.state.strokes[0].result,'INCONCLUSIVE');});
+test('CSV preserves negatives and escapes newlines, quotes and spreadsheet formulas',()=>{const s=records().find(m=>m.type==='stroke');assert.ok(s&&s.type==='stroke');const csv=strokesCSV([{...s,stored_energy_delta_mj:-3,errors:['=HYPERLINK("test")','line\n2']}]);assert.ok(csv.includes('"-3"'));assert.ok(csv.includes("'=HYPERLINK"));assert.ok(csv.includes('""test""'));assert.ok(csv.includes('line\n2'));});
+test('position detector rejects stationary noise and handles reversal',()=>{const d=new PositionDetector();assert.deepEqual(d.update(0,0),[]);for(let i=1;i<100;i++)assert.equal(d.update(Math.sin(i)*.1,i*5).length,0);assert.equal(d.update(1,500)[0].type,'start');d.update(25,1000);const ev=d.update(24,1010);assert.equal(ev.length,2);assert.equal(ev[0].type,'end');assert.equal(ev[0].displacement_mm,25);assert.equal(ev[1].direction,'retraction');});
+test('partial movement ends without inventing 25 mm displacement',()=>{const d=new PositionDetector();d.update(0,0);d.update(1,10);d.update(12,30);const done=d.update(12,200);assert.equal(done[0].type,'end');assert.equal(done[0].displacement_mm,12);});

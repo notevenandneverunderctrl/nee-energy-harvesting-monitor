@@ -1,0 +1,13 @@
+node_modules/
+website/dist/
+data/
+.runtime/
+.env
+*.log
+arduino/build/
+
+.venv/
+__pycache__/
+*.pyc
+.env.*
+!.env.example
