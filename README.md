@@ -12,7 +12,7 @@ Arduino Uno firmware for capacitor-voltage monitoring and Hall-sensor cycle coun
 2. Run **setup.bat** once with internet access. It downloads and verifies a
    project-local Node.js runtime, installs dependencies and builds the website.
 3. Run **start.bat** and keep it running.
-4. Open **http://127.0.0.1:8787**. ChatGPT/Codex is not required.
+4. Open **http://127.0.0.1:8787**.
 
 If your computer blocks PowerShell scripts, use the developer setup below
 or ask your administrator; do not disable organizational security policies.
